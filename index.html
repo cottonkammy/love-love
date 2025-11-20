@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Carta pop-up — Lo siento mi amor</title>
+  <style>
+    :root{
+      --bg:#FFF9FB;
+      --card1:#d9ffa3; /* rosa pastel */
+      --card2:#bfed7e; /* melocotón */
+      --accent:#f76863; /* corazón */
+      --shadow: 0 12px 30px rgba(16,24,40,0.12);
+      --glass: rgba(255,255,255,0.6);
+      --text:#3b2f36;
+      --radius:18px;
+      font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+
+    html,body{height:100%;}
+    body{
+      margin:0;display:flex;align-items:center;justify-content:center;
+      background: linear-gradient(180deg,var(--bg),#FFF5F8);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+    }
+
+    .stage{display:flex;gap:32px;flex-direction:column;align-items:center}
+
+    .open-btn{
+      background:linear-gradient(90deg,#FFDDE8,#FFF3D9);
+      border:0;padding:14px 22px;border-radius:999px;font-weight:600;cursor:pointer;
+      box-shadow:var(--shadow);transition:transform .15s ease;outline:none;
+    }
+    .open-btn:active{transform:scale(.98)}
+
+    /* overlay y modal */
+    .overlay{position:fixed;inset:0;display:grid;place-items:center;padding:32px;visibility:hidden;opacity:0;transition:opacity .28s ease, visibility .28s ease;background:rgba(11,8,12,0.35)}
+    .overlay.open{visibility:visible;opacity:1}
+
+    .card{
+      width:min(520px,95vw);max-width:720px;background:linear-gradient(160deg,var(--card1),var(--card2));padding:28px;border-radius:22px;box-shadow:var(--shadow);position:relative;transform-origin:center;transform:scale(0.92) translateY(18px);transition:transform .35s cubic-bezier(.2,.9,.25,1),filter .25s;backdrop-filter: blur(6px);
+    }
+    .overlay.open .card{transform:scale(1) translateY(0)}
+
+    /* efecto "pop-up" interior */
+    .popup-inner{
+      background:linear-gradient(180deg, rgba(255,255,255,0.55), rgba(255,255,255,0.25));
+      padding:22px;border-radius:14px;border:1px solid rgba(255,255,255,0.6);
+      box-shadow:0 6px 18px rgba(16,24,40,0.06) inset;
+    }
+
+    h1{margin:0;font-size:28px;letter-spacing:0.2px;color:#371623;text-align:center}
+    p{margin:12px 0 0;text-align:center;line-height:1.4;color:#4b393c}
+
+    .hearts{position:absolute;right:20px;top:18px;display:flex;gap:8px}
+    .heart{width:18px;height:18px;transform-origin:center;opacity:0;animation:float 2.6s linear infinite}
+    .heart:nth-child(1){animation-delay:.1s}
+    .heart:nth-child(2){animation-delay:.35s}
+    .heart:nth-child(3){animation-delay:.6s}
+
+    @keyframes float{
+      0%{transform:translateY(0) scale(.9);opacity:0}
+      10%{opacity:1}
+      50%{transform:translateY(-24px) scale(1);opacity:1}
+      100%{transform:translateY(-48px) scale(.9);opacity:0}
+    }
+
+    /* corazones en CSS puro */
+    .heart:before,.heart:after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--accent)}
+    .heart{position:relative;background:var(--accent);transform:rotate(-45deg);border-radius:3px}
+    .heart:before{top:-6px;left:0}
+    .heart:after{left:6px;top:0}
+
+    /* mensaje grande interior con detalle plegado */
+    .fold{
+      margin-top:18px;padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.78));border-radius:12px;position:relative;border:1px solid rgba(0,0,0,0.03)
+    }
+    .fold::after{content:"";position:absolute;inset:auto 14px 14px 14px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.6), rgba(255,255,255,0.08));transform:skewY(-2deg);pointer-events:none}
+
+    .message-big{font-size:22px;font-weight:700;text-align:center;color:#5a2230}
+
+    .actions{display:flex;gap:12px;justify-content:center;margin-top:18px}
+    .btn{padding:10px 14px;border-radius:999px;border:0;font-weight:600;cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,#FFB1CC,#FFDEE1);}
+    .btn.ghost{background:transparent;border:1px solid rgba(75,57,60,0.08)}
+
+    /* corazones flotando de fondo (sutil) */
+    .bg-hearts{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:22px}
+    .bg-hearts i{position:absolute;display:block;opacity:.06;width:60px;height:60px;background:var(--accent);transform:rotate(-45deg);border-radius:6px;filter:blur(6px)}
+    .bg-hearts i:nth-child(1){left:6%;top:30%}
+    .bg-hearts i:nth-child(2){left:70%;top:10%;width:44px;height:44px}
+    .bg-hearts i:nth-child(3){left:40%;top:70%;width:56px;height:56px}
+
+    /* responsive */
+    @media (max-width:420px){h1{font-size:20px}.message-big{font-size:18px}}
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <button class="open-btn" id="open">Abrir carta 💌</button>
+    <small style="color:#7a5b61">Te amo. Puede presionar ahí arribita? :c</small>
+  </div>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="card" role="document" aria-labelledby="titulo">
+      <div class="bg-hearts" aria-hidden="true"><i></i><i></i><i></i></div>
+
+      <div class="hearts" aria-hidden="true">
+        <span class="heart"></span>
+        <span class="heart"></span>
+        <span class="heart"></span>
+      </div>
+
+      <div class="popup-inner">
+        <h1 id="titulo">Siento nuestra discusión, te amo. Feliz día mi niño precioso 💗</h1>
+        <p>Usted es mi mundo y mi universo, me importa mucho sus sentimientos y dolencias, muchas de ellas causadas por mi irresponsabilidad. Perdone si fallé hoy —te adoro con toda mi alma.</p>
+
+        <div class="fold" aria-hidden="false">
+          <div class="message-big">Siento nuestra discusión, te amo :C. Feliz día mi niño precioso 💗</div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="kiss">Aceptar una ofrenda de paz 💗🍮 </button>
+          <button class="btn ghost" id="close">No, te odio</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const openBtn = document.getElementById('open');
+    const overlay = document.getElementById('overlay');
+    const closeBtn = document.getElementById('close');
+    const kiss = document.getElementById('kiss');
+
+    function open(){
+      overlay.classList.add('open');
+      overlay.setAttribute('aria-hidden','false');
+      // focus trap simple
+      closeBtn.focus();
+    }
+    function close(){
+      overlay.classList.remove('open');
+      overlay.setAttribute('aria-hidden','true');
+      openBtn.focus();
+    }
+
+    openBtn.addEventListener('click', open);
+    openBtn.addEventListener('keydown', (e)=>{ if(e.code==='Space' || e.code==='Enter'){ e.preventDefault(); open(); }});
+    closeBtn.addEventListener('click', close);
+    kiss.addEventListener('click', ()=>{
+      // pequeña animación de agradecimiento
+      kiss.textContent = 'Mándeme este emoji cuando termine 🍮';
+      setTimeout(()=>{kiss.textContent='💗🍮'; close();},1200);
+    });
+
+    // click fuera para cerrar
+    overlay.addEventListener('click', (e)=>{ if(e.target === overlay) close(); });
+    // escape para cerrar
+    window.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') close(); });
+  </script>
+</body>
+</html>
